@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Login - Đỗ Hằng Tutor</title>
+
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+
+<style>
+    :root {
+        --primary: #3B6E8F;
+        --secondary: #6FA3C8;
+        --bg: #F5F7FA;
+    }
+
+    * {
+        box-sizing: border-box;
+        font-family: 'Inter', sans-serif;
+    }
+
+    body {
+        margin: 0;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: linear-gradient(135deg, #3B6E8F, #6FA3C8);
+    }
+
+    .login-card {
+        background: white;
+        padding: 40px;
+        width: 350px;
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+        text-align: center;
+        animation: fadeIn 0.5s ease;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px);}
+        to { opacity: 1; transform: translateY(0);}
+    }
+
+    .login-card h2 {
+        margin-bottom: 25px;
+        color: var(--primary);
+    }
+
+    .input-group {
+        position: relative;
+        margin-bottom: 20px;
+    }
+
+    .input-group i {
+        position: absolute;
+        left: 12px;
+        top: 12px;
+        color: #999;
+    }
+
+    .input-group input {
+        width: 100%;
+        padding: 12px 12px 12px 35px;
+        border-radius: 10px;
+        border: 1px solid #ddd;
+        outline: none;
+        transition: 0.2s;
+    }
+
+    .input-group input:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 5px rgba(59,110,143,0.3);
+    }
+
+    button {
+        width: 100%;
+        padding: 12px;
+        background: var(--primary);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    button:hover {
+        background: #2c5a74;
+    }
+
+    .error {
+        color: red;
+        margin-top: 10px;
+        font-size: 0.9rem;
+    }
+
+    .footer {
+        margin-top: 15px;
+        font-size: 0.8rem;
+        color: #aaa;
+    }
+</style>
+</head>
+
+<body>
+
+<div class="login-card">
+    <h2><i class="fas fa-user-lock"></i> ĐỖ HẰNG Tutor</h2>
+
+    <div class="input-group">
+        <i class="fas fa-user"></i>
+        <input id="username" placeholder="Username">
+    </div>
+
+    <div class="input-group">
+        <i class="fas fa-lock"></i>
+        <input id="password" type="password" placeholder="Password">
+    </div>
+
+    <button onclick="login()">Đăng nhập</button>
+
+    <div id="msg" class="error"></div>
+
+    <div class="footer">© TMU System</div>
+</div>
+
+<script>
+async function login() {
+    const username = document.getElementById("username").value;
+    const password = document.getElementById("password").value;
+
+    const res = await fetch("http://localhost:3000/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password })
+    });
+
+    if (res.status !== 200) {
+        document.getElementById("msg").innerText = "Sai tài khoản hoặc mật khẩu";
+        return;
+    }
+
+    const data = await res.json();
+
+    localStorage.setItem("role", data.role);
+
+    window.location.href = "index2.html";
+}
+</script>
+
+</body>
+</html>

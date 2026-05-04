@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HỆ THỐNG QUẢN LÝ GIA SƯ - ĐỖ HẰNG</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #3B6E8F; --secondary: #6FA3C8; --bg-body: #F5F7FA;
+            --bg-card: #FFFFFF; --text-main: #2C3E50; --text-sub: #7B8A97;
+            --border: #E3E8EE; --shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg-body); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
+
+        /* SIDEBAR */
+        aside { width: 260px; background-color: var(--primary); color: white; display: flex; flex-direction: column; }
+        .sidebar-header { padding: 35px 25px; font-size: 1.4rem; font-weight: 800; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .nav-item { padding: 14px 25px; display: flex; align-items: center; cursor: pointer; transition: 0.3s; color: rgba(255,255,255,0.7); margin: 4px 15px; border-radius: 10px; }
+        .nav-item i { margin-right: 15px; width: 20px; }
+        .nav-item:hover, .nav-item.active { background-color: rgba(255,255,255,0.2); color: white; font-weight: 600; }
+
+        /* MAIN */
+        main { flex: 1; overflow-y: auto; padding: 40px; display: flex; flex-direction: column; gap: 25px; }
+        .content-card { background: var(--bg-card); border-radius: 16px; box-shadow: var(--shadow); padding: 30px; display: none; border: 1px solid var(--border); }
+        .content-card.active { display: block; }
+
+        .table-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .btn-add { background: var(--primary); color: white; border: none; padding: 12px 24px; border-radius: 10px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 18px 15px; color: var(--text-main); border-bottom: 2px solid var(--bg-body); }
+        td { padding: 15px; border-bottom: 1px solid #F1F4F8; font-size: 0.9rem; }
+        
+        .actions { display: flex; gap: 12px; }
+        .btn-icon { background: none; border: none; cursor: pointer; font-size: 1.1rem; transition: 0.2s; }
+        .btn-view { color: #27ae60; }
+        .btn-edit { color: var(--secondary); }
+        .btn-delete { color: #e74c3c; }
+
+        /* MODAL */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); display: none; justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(4px); }
+        .modal { background: white; padding: 30px; border-radius: 20px; width: 700px; max-width: 95%; max-height: 90vh; overflow-y: auto; }
+        .modal-title { font-size: 1.4rem; font-weight: 700; margin-bottom: 20px; color: var(--primary); border-bottom: 2px solid var(--bg-body); padding-bottom: 10px; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .form-group { display: flex; flex-direction: column; gap: 5px; }
+        .form-group.full { grid-column: span 2; }
+        label { font-size: 0.8rem; font-weight: 700; color: var(--text-sub); }
+        input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--border); outline: none; }
+        
+        /* DETAIL VIEW STYLES */
+        .detail-item { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed var(--border); }
+        .detail-label { font-weight: 700; color: var(--text-sub); }
+
+        .modal-footer { margin-top: 25px; display: flex; justify-content: flex-end; gap: 10px; }
+        .btn-close { background: #eee; padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <aside>
+        <div class="sidebar-header">ĐỖ HẰNG TUTOR</div>
+        <nav>
+            <div class="nav-item active" onclick="showPage('giasu')"><i class="fas fa-user-graduate"></i><span>Gia sư</span></div>
+            <div class="nav-item" onclick="showPage('lophoc')"><i class="fas fa-chalkboard"></i><span>Lớp học</span></div>
+            <div class="nav-item" onclick="showPage('hopdong')"><i class="fas fa-file-contract"></i><span>Hợp đồng</span></div>
+            <div class="nav-item" onclick="showPage('chinhanh')"><i class="fas fa-map-marker-alt"></i><span>Chi nhánh</span></div>
+            <div class="nav-item" onclick="logout()">
+    <i class="fas fa-sign-out-alt"></i>
+    <span>Đăng xuất</span>
+</div>
+        </nav>
+    </aside>
+
+    <main>
+        <!-- PAGE GIA SU -->
+        <div id="page-giasu" class="page-content content-card active">
+            <div class="table-header">
+                <h2>Quản lý Gia sư</h2>
+                <button class="btn-add" onclick="openAddModal('giasu')" id="btn-add-giasu"><i class="fas fa-plus"></i> Thêm gia sư</button>
+            </div>
+            <table>
+                <thead id="thead-giasu"></thead>
+                <tbody id="tbody-giasu"></tbody>
+            </table>
+        </div>
+
+        <!-- PAGE LOP HOC -->
+        <div id="page-lophoc" class="page-content content-card">
+            <div class="table-header">
+                <h2>Quản lý Lớp học</h2>
+                <button class="btn-add" onclick="openAddModal('lophoc')" id="btn-add-lophoc"><i class="fas fa-plus"></i> Thêm lớp</button>
+            </div>
+            <table>
+                <thead id="thead-lophoc"></thead>
+                <tbody id="tbody-lophoc"></tbody>
+            </table>
+        </div>
+
+        <!-- PAGE HOP DONG -->
+        <div id="page-hopdong" class="page-content content-card">
+            <div class="table-header">
+                <h2>Quản lý Hợp đồng</h2>
+                <button class="btn-add" onclick="openAddModal('hopdong')" id="btn-add-hopdong"><i class="fas fa-plus"></i> Tạo hợp đồng</button>
+            </div>
+            <table>
+                <thead id="thead-hopdong"></thead>
+                <tbody id="tbody-hopdong"></tbody>
+            </table>
+        </div>
+
+        <!-- PAGE CHI NHANH -->
+        <div id="page-chinhanh" class="page-content content-card">
+            <div class="table-header">
+                <h2>Quản lý Chi nhánh</h2>
+                <button class="btn-add" onclick="openAddModal('chinhanh')" id="btn-add-chinhanh"><i class="fas fa-plus"></i> Thêm chi nhánh</button>
+            </div>
+            <table>
+                <thead id="thead-chinhanh"></thead>
+                <tbody id="tbody-chinhanh"></tbody>
+            </table>
+        </div>
+    </main>
+
+    <!-- MODAL FORM (CHUNG) -->
+    <div id="modal-form" class="modal-overlay">
+        <div class="modal">
+            <div id="modal-form-title" class="modal-title">Cập nhật thông tin</div>
+            <form id="main-form">
+                <input type="hidden" id="edit-index" value="-1">
+                <div id="form-fields" class="form-grid"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-close" onclick="closeModal()">Hủy</button>
+                    <button type="submit" class="btn-add">Lưu thông tin</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL CHI TIẾT (VIEW DETAIL) -->
+    <div id="modal-detail" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-title">Chi tiết thông tin</div>
+            <div id="detail-content"></div>
+            <div class="modal-footer">
+                <button class="btn-add" onclick="closeModal()">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const role = localStorage.getItem("role");
+
+// chưa login → quay về login
+if (!role) {
+    window.location.href = "login.html";
+}
+        const schema = {
+            giasu: [
+                { id: 'ma', label: 'MaGiaSu', type: 'text', table: true },
+                { id: 'ten', label: 'HoTen', type: 'text', table: true },
+                { id: 'gt', label: 'GioiTinh', type: 'select', options: ['Nam', 'Nữ'] },
+                { id: 'ns', label: 'NgaySinh', type: 'date' },
+                { id: 'dt', label: 'DienThoai', type: 'text', table: true },
+                { id: 'mail', label: 'Email', type: 'email' },
+                { id: 'tr', label: 'TruongHoc', type: 'text' },
+                { id: 'nam', label: 'NamThu', type: 'number' },
+                { id: 'cn', label: 'ChuyenNganh', type: 'text', table: true },
+                { id: 'kn', label: 'KinhNghiem', type: 'select', options: ['Đã đi dạy', 'Chưa đi dạy'] }
+            ],
+            lophoc: [
+    { id: 'ma', label: 'MaLopHoc', type: 'text', table: true },
+    { id: 'cn', label: 'MaChiNhanh', type: 'text', table: true }, // ✅ thêm
+    { id: 'hd', label: 'MaHopDong', type: 'text', table: true },  // ✅ thêm
+    { id: 'ten', label: 'TenMon', type: 'text', table: true },
+    { id: 'kh', label: 'KhoiLop', type: 'text', table: true },
+    { id: 'ht', label: 'HinhThucHoc', type: 'select', options: ['Offline', 'Online'], table: true },
+    { id: 'lh', label: 'LichHoc', type: 'text', table: true },
+    { id: 'tl', label: 'ThoiLuong', type: 'text', table: true },
+    { id: 'sb', label: 'SoBuoiTuan', type: 'number', table: true },
+    { id: 'hp', label: 'HocPhi', type: 'text', table: true }
+],
+            hopdong: [
+    { id: 'ma', label: 'MaHopDong', type: 'text', table: true },
+    { id: 'gs', label: 'MaGiaSu', type: 'text', table: true },
+    { id: 'luong', label: 'LuongGiaSu', type: 'text', table: true },
+    { id: 'phi', label: 'PhiNhanLop', type: 'text', table: true },
+    { id: 'sl', label: 'SoLop', type: 'number', table: true },
+
+    // ✅ SỬA CHỖ NÀY
+    { 
+        id: 'tt',
+        label: 'TrangThai',
+        type: 'select',
+        options: [
+            'Đang hiệu lực',
+            'Tạm ngưng nhận lớp',
+            'Đã hết hạn',
+            'Đã hủy'
+        ],
+        table: true
+    },
+
+    { id: 'nbd', label: 'NgayBatDau', type: 'date', table: true },
+
+    // ❌ giữ nhưng không cho nhập
+    { id: 'nkt', label: 'NgayKetThuc', type: 'text', table: true }
+],
+            chinhanh: [
+                { id: 'ma', label: 'MaChiNhanh', type: 'text', table: true },
+                { id: 'ten', label: 'TenChiNhanh', type: 'text', table: true },
+                { id: 'dc', label: 'DiaChi', type: 'text' },
+                { id: 'dt', label: 'DienThoai', type: 'text', table: true }
+            ]
+        };
+
+       
+        let currentType = 'giasu';
+        let editIndex = -1;
+function getPrimaryKey() {
+    return schema[currentType][0].label;
+}
+        function showPage(type) {
+            currentType = type;
+            document.querySelectorAll('.page-content').forEach(p => {
+                p.classList.remove('active');
+                p.style.display = 'none';
+            });
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            
+            const target = document.getElementById('page-' + type);
+            target.classList.add('active');
+            target.style.display = 'block';
+            event.currentTarget.classList.add('active');
+            renderTable();
+        }
+
+        function openAddModal(type) {
+            editIndex = -1;
+            document.getElementById('modal-form-title').innerText = "Thêm mới";
+            buildFormFields(type, null);
+            document.getElementById('modal-form').style.display = 'flex';
+        }
+
+function openEditModal(index) {
+    if (role === "gs") return;
+
+    editIndex = index;
+    document.getElementById('modal-form-title').innerText = "Chỉnh sửa";
+    const data = currentData[index];
+    buildFormFields(currentType, data);
+    document.getElementById('modal-form').style.display = 'flex';
+}
+
+        function buildFormFields(type, data) {
+    const fields = schema[type];
+    let html = '';
+
+    fields.forEach(f => {
+
+        // ❌ BỎ field không cho nhập
+        if (
+    f.label === 'NgayKetThuc' ||
+    f.label === 'LuongGiaSu' ||
+    f.label === 'PhiNhanLop' ||
+    f.label === 'SoLop'
+) return;
+
+        const val = data ? data[f.label] : '';
+
+        html += `<div class="form-group">
+                    <label>${f.label}</label>`;
+
+        if (f.type === 'select') {
+            html += `<select id="f-${f.id}">
+                ${f.options.map(o => `
+                    <option value="${o}" ${val === o ? 'selected' : ''}>
+                        ${o}
+                    </option>`).join('')}
+            </select>`;
+        } else {
+            html += `<input type="${f.type}" id="f-${f.id}" value="${val}">`;
+        }
+
+        html += `</div>`;
+    });
+
+    document.getElementById('form-fields').innerHTML = html;
+}
+
+function viewDetail(index) {
+    const data = currentData[index];
+    const fields = schema[currentType];
+
+    let html = '';
+    fields.forEach(f => {
+        const key = Object.keys(data).find(k => k.toLowerCase() === f.label.toLowerCase());
+        html += `
+            <div class="detail-item">
+                <span class="detail-label">${f.label}:</span>
+                <span>${data[key] || '---'}</span>
+            </div>
+        `;
+    });
+
+    document.getElementById('detail-content').innerHTML = html;
+    document.getElementById('modal-detail').style.display = 'flex';
+}
+
+document.getElementById('main-form').onsubmit = async (e) => {
+    e.preventDefault();
+
+    if (role === "gs") return; // ❌ chặn luôn
+
+    let entry = {};
+
+    schema[currentType].forEach(f => {
+
+    const el = document.getElementById('f-' + f.id);
+
+    // ✅ nếu không tồn tại thì bỏ qua
+    if (!el) return;
+
+    entry[f.label] = el.value;
+});
+
+    if (editIndex === -1) {
+        // CREATE
+        await fetch(`http://localhost:3000/${currentType}`, {
+    method: "POST",
+    headers: {
+        "Content-Type": "application/json",
+        "x-role": role
+    },
+    body: JSON.stringify(entry)
+});
+    } else {
+        // UPDATE theo MaGiaSu
+        const key = getPrimaryKey();
+const id = currentData[editIndex][key];
+
+        await fetch(`http://localhost:3000/${currentType}/${id}`, {
+    method: "PUT",
+    headers: {
+        "Content-Type": "application/json",
+        "x-role": role
+    },
+    body: JSON.stringify(entry)
+});
+    }
+
+    closeModal();
+    renderTable();
+};
+function renderHeader() {
+    const fields = schema[currentType].filter(f => f.table);
+    const thead = document.getElementById('thead-' + currentType);
+
+    thead.innerHTML = `
+        <tr>
+            ${fields.map(f => `<th>${f.label}</th>`).join('')}
+            <th>Thao tác</th>
+        </tr>
+    `;
+}
+
+let currentData = [];
+
+async function renderTable() {
+    const res = await fetch(`http://localhost:3000/${currentType}`, {
+    headers: { "x-role": role }
+});
+    const data = await res.json();
+
+    currentData = data;
+    
+    renderHeader();
+
+    const tbody = document.getElementById('tbody-' + currentType);
+    const fields = schema[currentType].filter(f => f.table);
+
+    tbody.innerHTML = data.map((item, idx) => `
+        <tr>
+            ${fields.map(f => {
+                const key = Object.keys(item).find(k => k.toLowerCase() === f.label.toLowerCase());
+                return `<td>${item[key] || ''}</td>`;
+            }).join('')}
+            <td>
+    <button onclick="viewDetail(${idx})">👁</button>
+
+    ${role !== "gs" ? `<button onclick="openEditModal(${idx})">✏️</button>` : ""}
+
+    ${role === "admin" ? `<button onclick="deleteItem(${idx})">🗑</button>` : ""}
+</td>
+        </tr>
+    `).join('');
+}
+async function deleteItem(idx) {
+    const key = getPrimaryKey();
+
+    const realKey = Object.keys(currentData[idx])
+        .find(k => k.toLowerCase() === key.toLowerCase());
+
+    const id = currentData[idx][realKey].trim(); // FIX
+
+    console.log("DELETE ID:", id);
+
+    if(confirm("Xóa thật?")) {
+        const res = await fetch(`http://localhost:3000/${currentType}/${id}`, {
+            method: "DELETE",
+            headers: { "x-role": role }
+        });
+
+        console.log("STATUS:", res.status);
+
+        renderTable();
+    }
+}
+
+        function closeModal() {
+            document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
+        }
+
+        window.onload = () => {
+            renderTable();
+        };
+        function logout() {
+    // xóa role
+    localStorage.removeItem("role");
+
+    // quay về login
+    window.location.href = "login.html";
+};
+    </script>
+</body>
+</html>
